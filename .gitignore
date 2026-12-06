@@ -1,0 +1,6 @@
+# macOS metadata
+.DS_Store
+
+# Large media files
+*.mp4
+*.mp3

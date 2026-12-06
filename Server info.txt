@@ -1,0 +1,20 @@
+Welcome to the Full Stack Development Module Server!
+
+Here are your access details. Please keep this safe:
+
+Username	np03cy4a250116
+Password	7yMRwcq3JL25oz
+Database	np03cy4a250116
+SSH/SCP port: 50222
+Workshop uploads: ~/workshops/weekN/
+Tutorial uploads: ~/tutorial/ (each week's tutorial replaces the last one)
+Exam/Assessment: Your tutor opens these folders when they are available.
+
+Your website:
+https://fullstack-student.heraldcollege.edu.np/~np03cy4a250116
+
+Server Access Guide
+
+If you did not request this account, please contact your tutor.
+
+https://fullstack.heraldcollege.edu.np/guide
