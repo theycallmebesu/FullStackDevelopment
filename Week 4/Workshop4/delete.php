@@ -1,49 +1,58 @@
 <?php
-require 'connect.php';
+require_once 'functions.php';
+require __DIR__ . '/connect.php';
 
 $id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
-
 if ($id === false || $id < 1) {
-    header('Location: products.php');
-    exit;
+  header('Location: index.php');
+  exit;
+}
+
+$stmt = $pdo->prepare('SELECT course_id, title, image FROM Courses WHERE course_id = :id');
+$stmt->execute(['id' => $id]);
+$record = $stmt->fetch();
+if (!$record) {
+  exit('Record not found.');
 }
 
 $error = '';
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    try {
-        $stmt = $pdo->prepare(
-            'DELETE FROM Products WHERE ProductID = ?'
-        );
+  try {
+    $del = $pdo->prepare('DELETE FROM Courses WHERE course_id = :id');
+    $del->execute(['id' => $id]);
 
-        $stmt->execute([$id]);
+    deleteUploadedImage($record['image']);
 
-        header('Location: products.php');
-        exit;
-
-    } catch (PDOException $e) {
-        $error = 'This product cannot be deleted. It may be in an order.';
-    }
+    header('Location: index.php');
+    exit;
+  } catch (PDOException $e) {
+    error_log($e->getMessage());
+    $error = 'This record could not be deleted.';
+  }
 }
+
+$pageTitle = 'Delete Course';
+require __DIR__ . '/header.php';
 ?>
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>Delete product</title>
-</head>
-<body>
 
-    <?php if ($error): ?>
-        <p><?= htmlspecialchars($error) ?></p>
-    <?php endif; ?>
+  <div class="layout single">
+    <main>
+      <section>
+        <h2>Delete Course</h2>
 
-    <p>Are you sure you want to delete this product?</p>
+        <?php if ($error): ?>
+          <p class="error"><?= htmlspecialchars($error) ?></p>
+        <?php endif; ?>
 
-    <form method="post">
-        <button type="submit">Yes, delete</button>
-        <a href="products.php">Cancel</a>
-    </form>
+        <p>Are you sure you want to delete
+          <strong><?= htmlspecialchars($record['title']) ?></strong>?</p>
 
-</body>
-</html>
+        <form method="post" class="form-actions">
+          <button type="submit" class="danger-btn">Yes, delete</button>
+          <a href="index.php">Cancel</a>
+        </form>
+      </section>
+    </main>
+  </div>
+
+<?php require __DIR__ . '/footer.php'; ?>

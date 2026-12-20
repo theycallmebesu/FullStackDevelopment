@@ -1,9 +1,14 @@
 <?php
-require 'config.php';
+require __DIR__ . '/config.php';
 
-$pdo = new PDO($dsn, $user, $pass);
+$options = [
+    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+];
 
-$pdo->setAttribute(
-    PDO::ATTR_ERRMODE,
-    PDO::ERRMODE_EXCEPTION
-);
+try {
+    $pdo = new PDO($dsn, $user, $pass, $options);
+} catch (PDOException $e) {
+    error_log($e->getMessage());
+    exit('Something went wrong. Please try again.');
+}

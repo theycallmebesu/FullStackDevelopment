@@ -1,70 +1,102 @@
 <?php
-require 'connect.php';
+require_once 'functions.php';
+require __DIR__ . '/connect.php';
 
 $id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
-
 if ($id === false || $id < 1) {
-    header('Location: products.php');
-    exit;
+  header('Location: index.php');
+  exit;
 }
 
-$stmt = $pdo->prepare('SELECT * FROM Products WHERE ProductID = ?');
-$stmt->execute([$id]);
-
-$product = $stmt->fetch();
-
-if (!$product) {
-    exit('Product not found.');
+$stmt = $pdo->prepare(
+  'SELECT course_id, title, description, duration, level_id, image FROM Courses WHERE course_id = :id'
+);
+$stmt->execute(['id' => $id]);
+$record = $stmt->fetch();
+if (!$record) {
+  exit('Record not found.');
 }
 
-$name = $product['ProductName'];
-$price = $product['Price'];
-$error = '';
+$levels      = $pdo->query('SELECT level_id, level_name FROM Levels ORDER BY level_id')->fetchAll();
+$title       = $record['title'];
+$description = $record['description'] ?? '';
+$duration    = $record['duration'] ?? '';
+$levelId     = $record['level_id'];
+$errors      = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $name = trim($_POST['name'] ?? '');
-    $price = trim($_POST['price'] ?? '');
+  $title       = trim($_POST['title'] ?? '');
+  $description = trim($_POST['description'] ?? '');
+  $duration    = filter_var($_POST['duration'] ?? '', FILTER_VALIDATE_INT);
+  $levelId     = filter_var($_POST['level_id'] ?? '', FILTER_VALIDATE_INT);
 
-    if ($name === '' || mb_strlen($name) > 100) {
-        $error = 'Enter a name of up to 100 characters.';
-    } elseif (!is_numeric($price) || $price < 0) {
-        $error = 'Enter a price of 0 or more.';
-    } else {
-        $stmt = $pdo->prepare(
-            'UPDATE Products SET ProductName = ?, Price = ?
-             WHERE ProductID = ?'
-        );
+  if ($title === '' || mb_strlen($title) > 200) {
+    $errors[] = 'Title is required and must be 200 characters or fewer.';
+  }
+  if (mb_strlen($description) > 1000) {
+    $errors[] = 'Description must be 1000 characters or fewer.';
+  }
+  if ($duration === false || $duration < 1 || $duration > 104) {
+    $errors[] = 'Duration must be a whole number of weeks between 1 and 104.';
+  }
+  if ($levelId === false || !in_array($levelId, array_column($levels, 'level_id'))) {
+    $errors[] = 'Please choose a valid level.';
+  }
 
-        $stmt->execute([$name, $price, $id]);
+  $imageFile = null;
+  if (!$errors) {
+    $imageFile = saveUploadedImage($_FILES['file'] ?? null, $errors);
+  }
 
-        header('Location: products.php');
-        exit;
+  if (!$errors) {
+    try {
+      // COALESCE keeps the current image when no new file was uploaded
+      $stmt = $pdo->prepare(
+        'UPDATE Courses
+         SET title = :title,
+             description = :description,
+             duration = :duration,
+             level_id = :level_id,
+             image = COALESCE(:image, image)
+         WHERE course_id = :id'
+      );
+      $stmt->execute([
+        'title'       => $title,
+        'description' => $description,
+        'duration'    => $duration,
+        'level_id'    => $levelId,
+        'image'       => $imageFile, // NULL keeps the current image
+        'id'          => $id,
+      ]);
+
+      // Remove the old uploaded image after the new one is saved
+      if ($imageFile !== null) {
+        deleteUploadedImage($record['image']);
+      }
+
+      header('Location: index.php');
+      exit;
+    } catch (PDOException $e) {
+      deleteUploadedImage($imageFile);
+      error_log($e->getMessage());
+      $errors[] = 'The record could not be saved. Please try again.';
     }
+  }
 }
+
+$pageTitle    = 'Edit Course';
+$buttonText   = 'Save changes';
+$currentImage = $record['image'];
+require __DIR__ . '/header.php';
 ?>
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>Edit product</title>
-</head>
-<body>
-    <h1>Edit product</h1>
 
-    <?php if ($error): ?>
-        <p><?= htmlspecialchars($error) ?></p>
-    <?php endif; ?>
+  <div class="layout single">
+    <main>
+      <section>
+        <h2>Edit Course</h2>
+        <?php require __DIR__ . '/course-form.php'; ?>
+      </section>
+    </main>
+  </div>
 
-    <form method="post">
-        <p>Name: <input type="text" name="name"
-            value="<?= htmlspecialchars($name) ?>"></p>
-
-        <p>Price: <input type="text" name="price"
-            value="<?= htmlspecialchars($price) ?>"></p>
-
-        <button type="submit">Save</button>
-    </form>
-
-    <p><a href="products.php">Back to products</a></p>
-</body>
-</html>
+<?php require __DIR__ . '/footer.php'; ?>
