@@ -4,3 +4,6 @@
 # Large media files
 *.mp4
 *.mp3
+
+# Database configuration files with credentials
+config.php
